@@ -58,6 +58,58 @@ def coords(url):
     return None
 
 
+# Google "Plus Codes" (Open Location Code), e.g. /maps/place/87H8+4CG,+Kannikkara - a link with no lat/lng in it
+OLC = "23456789CFGHJMPQRVWX"
+REF = (10.52, 76.21)   # Thrissur: short plus codes are completed near here (or near the other places)
+
+
+def olc_decode(code):
+    """Full plus code -> centre (lat, lng)."""
+    code = code.upper().replace("+", "").rstrip("0")
+    lat, lng, h, w = -90.0, -180.0, 400.0, 400.0
+    for i in range(0, min(len(code), 10), 2):   # pairs: 20, 1, 0.05, 0.0025, 0.000125 degrees
+        h /= 20
+        w /= 20
+        lat += OLC.index(code[i]) * h
+        if i + 1 < len(code):
+            lng += OLC.index(code[i + 1]) * w
+    for ch in code[10:]:                          # grid digits: 5 rows x 4 columns
+        d = OLC.index(ch)
+        h /= 5
+        w /= 4
+        lat += (d // 4) * h
+        lng += (d % 4) * w
+    return lat + h / 2, lng + w / 2
+
+
+def olc_prefix(lat, lng, n):
+    """First n characters (n even) of the full plus code for lat, lng."""
+    lat, lng, res, out = lat + 90, lng + 180, 20.0, ""
+    for _ in range(n // 2):
+        a, b = int(lat // res), int(lng // res)
+        out += OLC[a] + OLC[b]
+        lat -= a * res
+        lng -= b * res
+        res /= 20
+    return out
+
+
+def plus_code(url, ref):
+    m = re.search(r"([" + OLC + r"0]{2,8}\+[" + OLC + r"]{0,7})", urllib.parse.unquote_plus(url), re.I)
+    if not m:
+        return None
+    code = m.group(1).upper()
+    pad = 8 - code.index("+")                     # characters left out of a short code
+    if pad == 0:
+        return olc_decode(code)
+    res = 20.0 ** (2 - pad / 2)                   # size of the area the missing characters cover
+    lat, lng = olc_decode(olc_prefix(ref[0], ref[1], pad) + code)
+    # the nearest match to the reference point may be in the neighbouring area
+    lat += res if ref[0] - lat > res / 2 else -res if lat - ref[0] > res / 2 else 0
+    lng += res if ref[1] - lng > res / 2 else -res if lng - ref[1] > res / 2 else 0
+    return lat, lng
+
+
 def name_from(url):
     m = re.search(r"/maps/place/([^/@?]+)", url)
     if m:
@@ -89,6 +141,10 @@ def main():
             problems.append(f"line {n}: could not open the short link ({e}) - paste the full Google Maps link instead")
             continue
         c = coords(full)
+        if not c:
+            ref = (sum(p["lat"] for p in places) / len(places),
+                   sum(p["lng"] for p in places) / len(places)) if places else REF
+            c = plus_code(full, ref)
         if not c:
             problems.append(f"line {n}: no location found in the link - open it in Google Maps and copy the full address bar link")
             continue
