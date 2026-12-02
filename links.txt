@@ -1,9 +1,13 @@
-# Places to show on the map - one per line.
-#   Name | Google Maps link      (name is optional; if left out, it is read from the link)
-#   https://maps.app.goo.gl/...  (short "Share" links work too)
+# Places to show on the map - one per line:   Name | location      (name is optional)
+# The location can be:
+#   a Google Maps link            https://maps.app.goo.gl/...  or the full address-bar link
+#   degrees/minutes/seconds       10°18'07.8"N 76°11'24.9"E
+#   decimal coordinates           10.302167, 76.190250
+#   a plus code                   87H8+4CG Kannikkara   (or 7J2R87H8+4CG)
 # Lines starting with # are ignored. Save (commit) the file and the map updates in about a minute.
 
 3 KW | https://maps.app.goo.gl/4w61W5n8mDGCaPJE6
 3 KW | https://maps.app.goo.gl/BRDP9SqcHiX5YuiN6
 3 KW | https://maps.app.goo.gl/EeY1wBnKETt6KP1Q9
 3 KW | https://maps.app.goo.gl/4Tn2uhpGcbPqFKLz9
+3 KW | 10°18'07.8"N 76°11'24.9"E

@@ -94,8 +94,31 @@ def olc_prefix(lat, lng, n):
     return out
 
 
-def plus_code(url, ref):
-    m = re.search(r"([" + OLC + r"0]{2,8}\+[" + OLC + r"]{0,7})", urllib.parse.unquote_plus(url), re.I)
+DMS = r"""(\d+(?:\.\d+)?)\s*°\s*(?:(\d+(?:\.\d+)?)\s*['′’]\s*)?(?:(\d+(?:\.\d+)?)\s*(?:["″”]|''|′′)\s*)?([NSEW])"""
+
+
+def plain(text, ref):
+    """Coordinates typed without a link: 10°18'07.8"N 76°11'24.9"E, 10.302, 76.190 or a plus code 87H8+4CG."""
+    t = text.strip()
+    parts = re.findall(DMS, t, re.I)
+    if len(parts) == 2:
+        vals = {}
+        for d, m, s, h in parts:
+            v = float(d) + float(m or 0) / 60 + float(s or 0) / 3600
+            h = h.upper()
+            vals["lat" if h in "NS" else "lng"] = -v if h in "SW" else v
+        if len(vals) == 2:
+            return vals["lat"], vals["lng"]
+        return None
+    m = re.fullmatch(NUM + r"\s*,?\s+" + NUM + "|" + NUM + r"\s*,\s*" + NUM, t)
+    if m:
+        g = [x for x in m.groups() if x]
+        return float(g[0]), float(g[1])
+    return plus_code(t, ref)
+
+
+def plus_code(text, ref):
+    m = re.search(r"([" + OLC + r"0]{2,8}\+[" + OLC + r"]{0,7})", text, re.I)
     if not m:
         return None
     code = m.group(1).upper()
@@ -132,8 +155,19 @@ def main():
             continue
         name, _, link = line.rpartition("|") if "|" in line else ("", "", line)
         name, link = name.strip(), link.strip()
+        ref = (sum(p["lat"] for p in places) / len(places),
+               sum(p["lng"] for p in places) / len(places)) if places else REF
         if not link.startswith("http"):
-            problems.append(f"line {n}: not a link: {line}")
+            c = plain(link, ref)
+            if not c:
+                problems.append(f"line {n}: not a link or coordinates I can read: {line}")
+                continue
+            lat, lng = c
+            if not (6 <= lat <= 37 and 68 <= lng <= 98):
+                problems.append(f"line {n}: {lat},{lng} is outside India - check the coordinates")
+                continue
+            places.append({"name": name or f"Place {len(places) + 1}", "lat": round(lat, 6), "lng": round(lng, 6),
+                           "url": f"https://www.google.com/maps?q={lat:.6f},{lng:.6f}"})
             continue
         try:
             full = expand(link, cache)
@@ -142,9 +176,7 @@ def main():
             continue
         c = coords(full)
         if not c:
-            ref = (sum(p["lat"] for p in places) / len(places),
-                   sum(p["lng"] for p in places) / len(places)) if places else REF
-            c = plus_code(full, ref)
+            c = plus_code(urllib.parse.unquote_plus(full), ref)
         if not c:
             problems.append(f"line {n}: no location found in the link - open it in Google Maps and copy the full address bar link")
             continue
