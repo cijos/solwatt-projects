@@ -274,5 +274,53 @@
   "lat": 10.47543,
   "lng": 76.252243,
   "url": "https://maps.app.goo.gl/JTXy3sbWwhz4prvz9"
+ },
+ {
+  "name": "3 KW",
+  "lat": 10.453111,
+  "lng": 76.225694,
+  "url": "https://www.google.com/maps?q=10.453111,76.225694"
+ },
+ {
+  "name": "5 KW",
+  "lat": 10.5035,
+  "lng": 76.222972,
+  "url": "https://www.google.com/maps?q=10.503500,76.222972"
+ },
+ {
+  "name": "5 KW",
+  "lat": 10.47875,
+  "lng": 76.248306,
+  "url": "https://www.google.com/maps?q=10.478750,76.248306"
+ },
+ {
+  "name": "2 KW",
+  "lat": 10.455583,
+  "lng": 76.197556,
+  "url": "https://www.google.com/maps?q=10.455583,76.197556"
+ },
+ {
+  "name": "3 KW",
+  "lat": 10.504389,
+  "lng": 76.242917,
+  "url": "https://www.google.com/maps?q=10.504389,76.242917"
+ },
+ {
+  "name": "5 KW",
+  "lat": 10.488222,
+  "lng": 76.231667,
+  "url": "https://www.google.com/maps?q=10.488222,76.231667"
+ },
+ {
+  "name": "3 KW",
+  "lat": 10.304472,
+  "lng": 76.201917,
+  "url": "https://www.google.com/maps?q=10.304472,76.201917"
+ },
+ {
+  "name": "3 KW",
+  "lat": 10.471917,
+  "lng": 76.257083,
+  "url": "https://www.google.com/maps?q=10.471917,76.257083"
  }
 ]
