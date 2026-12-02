@@ -161,6 +161,7 @@ def main():
             continue
         name, _, link = line.rpartition("|") if "|" in line else ("", "", line)
         name, link = name.strip(), link.strip()
+        name = re.sub(r"(\d)\s*kw\b", r"\1 KW", name, flags=re.I)   # 3kw / 3 kW / 3 Kw -> 3 KW
         ref = (sum(p["lat"] for p in places) / len(places),
                sum(p["lng"] for p in places) / len(places)) if places else REF
         if not link.startswith("http"):
