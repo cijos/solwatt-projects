@@ -28,5 +28,11 @@
   "lat": 10.302167,
   "lng": 76.19025,
   "url": "https://www.google.com/maps?q=10.302167,76.190250"
+ },
+ {
+  "name": "5 KW",
+  "lat": 10.363389,
+  "lng": 76.323556,
+  "url": "https://www.google.com/maps?q=10.363389,76.323556"
  }
 ]
