@@ -6,6 +6,7 @@
 <title>Solwatt Projects</title>
 <meta name="description" content="Solwatt project locations, plotted on an OpenStreetMap map." />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css" />
 <style>
   :root { --bar: #ffffff; --text: #111827; --muted: #6b7280; --line: #e5e7eb; --pin: #e11d48; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bar: #111827; --text: #f3f4f6; --muted: #9ca3af; --line: #374151; } }
@@ -18,8 +19,14 @@
   header button { font: inherit; font-size: 0.85rem; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: inherit; cursor: pointer; }
   #map { flex: 1; min-height: 0; }
   .pin svg { display: block; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
-  .pin-label { background: #e11d48; color: #fff; border: none; border-radius: 6px; font-weight: 700; font-size: 0.8rem; padding: 2px 7px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
-  .pin-label::before { border-top-color: #e11d48 !important; }
+  .pin-label { background: var(--c); color: #fff; border: none; border-radius: 6px; font-weight: 700; font-size: 0.8rem; padding: 2px 7px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  .pin-label::before { border-top-color: var(--c) !important; }
+  .t0 { --c: #b91c1c; } .t1 { --c: #ea580c; } .t2 { --c: #2563eb; }
+  .cluster div { width: 46px; height: 46px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: #111827; color: #fff; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.4); box-sizing: border-box; line-height: 1.05; }
+  .cluster b { font-size: 0.95rem; } .cluster small { font-size: 0.6rem; opacity: .85; white-space: nowrap; }
+  .legend { background: var(--bar); color: var(--text); padding: 8px 10px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.3); font-size: 0.8rem; line-height: 1.6; }
+  .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; background: var(--c); }
   .leaflet-popup-content { font-size: 0.95rem; line-height: 1.4; }
   .leaflet-popup-content a { display: inline-block; margin-top: 4px; }
   #msg { position: absolute; top: 70px; left: 50%; transform: translateX(-50%); background: #fff; color: #111; padding: 8px 14px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.2); z-index: 1000; font-size: 0.9rem; display: none; }
@@ -34,6 +41,7 @@
 <div id="map" role="application" aria-label="Map of Solwatt project locations"></div>
 <div id="msg"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
 <script>
   const map = L.map('map', { zoomControl: true }).setView([10.5, 76.3], 7); // Kerala until the pins load
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -41,12 +49,44 @@
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   }).addTo(map);
 
-  // red map pin (tip at the exact location)
-  const pin = L.divIcon({
-    className: 'pin',
-    html: '<svg width="30" height="42" viewBox="0 0 30 42" aria-hidden="true"><path d="M15 1C7.3 1 1 7.2 1 14.9 1 25.4 15 41 15 41s14-15.6 14-26.1C29 7.2 22.7 1 15 1z" fill="#e11d48" stroke="#9f1239" stroke-width="1.5"/><circle cx="15" cy="15" r="5.5" fill="#fff"/></svg>',
-    iconSize: [30, 42], iconAnchor: [15, 41], popupAnchor: [0, -36],
-  });
+  // capacity groups: colour and pin size (biggest sites get the biggest pins)
+  const TIERS = [
+    { min: 30, cls: 't0', color: '#b91c1c', edge: '#7f1d1d', scale: 1.2, label: '30 KW and above' },
+    { min: 10, cls: 't1', color: '#ea580c', edge: '#9a3412', scale: 1.0, label: '10 – 29 KW' },
+    { min: 0, cls: 't2', color: '#2563eb', edge: '#1e3a8a', scale: 0.8, label: 'Under 10 KW' },
+  ];
+  const kw = (name) => { const m = /(\d+(?:\.\d+)?)\s*kw/i.exec(name); return m ? parseFloat(m[1]) : 0; };
+  const tierOf = (k) => TIERS.find((t) => k >= t.min);
+  const fmt = (n) => String(Math.round(n * 100) / 100);
+
+  // map pin (tip at the exact location)
+  const pins = new Map(TIERS.map((t) => {
+    const w = Math.round(30 * t.scale), h = Math.round(42 * t.scale);
+    return [t, L.divIcon({
+      className: 'pin',
+      html: '<svg width="' + w + '" height="' + h + '" viewBox="0 0 30 42" aria-hidden="true"><path d="M15 1C7.3 1 1 7.2 1 14.9 1 25.4 15 41 15 41s14-15.6 14-26.1C29 7.2 22.7 1 15 1z" fill="' + t.color + '" stroke="' + t.edge + '" stroke-width="1.5"/><circle cx="15" cy="15" r="5.5" fill="#fff"/></svg>',
+      iconSize: [w, h], iconAnchor: [w / 2, h - 1], popupAnchor: [0, -h + 6], tooltipAnchor: [0, -h + 4],
+    })];
+  }));
+
+  // nearby pins merge into one bubble showing how many sites and their total KW
+  const group = L.markerClusterGroup({
+    maxClusterRadius: 45,
+    showCoverageOnHover: false,
+    iconCreateFunction: (c) => {
+      const total = c.getAllChildMarkers().reduce((s, m) => s + m.options.kw, 0);
+      return L.divIcon({ className: 'cluster', iconSize: [46, 46],
+        html: '<div><b>' + c.getChildCount() + '</b><small>' + fmt(total) + ' KW</small></div>' });
+    },
+  }).addTo(map);
+
+  const legend = L.control({ position: 'bottomleft' });
+  legend.onAdd = () => {
+    const d = L.DomUtil.create('div', 'legend');
+    d.innerHTML = TIERS.map((t) => '<div class="' + t.cls + '"><i></i>' + t.label + '</div>').join('');
+    return d;
+  };
+  legend.addTo(map);
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let bounds = null;
@@ -56,14 +96,16 @@
   fetch('places.json', { cache: 'no-cache' })
     .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then((places) => {
-      document.getElementById('count').textContent = places.length + (places.length === 1 ? ' place' : ' places');
+      const total = places.reduce((s, p) => s + kw(p.name), 0);
+      document.getElementById('count').textContent =
+        places.length + (places.length === 1 ? ' site' : ' sites') + ' · ' + fmt(total) + ' KW';
       if (!places.length) return;
       const pts = [];
       for (const p of places) {
-        const ll = [p.lat, p.lng];
+        const ll = [p.lat, p.lng], k = kw(p.name), t = tierOf(k);
         pts.push(ll);
-        L.marker(ll, { icon: pin, title: p.name, alt: p.name }).addTo(map)
-          .bindTooltip(esc(p.name), { permanent: true, direction: 'top', offset: [0, -38], className: 'pin-label' })
+        L.marker(ll, { icon: pins.get(t), title: p.name, alt: p.name, kw: k }).addTo(group)
+          .bindTooltip(esc(p.name), { permanent: true, direction: 'top', className: 'pin-label ' + t.cls })
           .bindPopup('<b>' + esc(p.name) + '</b>' + (p.url
             ? '<br><a href="' + esc(p.url) + '" target="_blank" rel="noopener">Open in Google Maps ↗</a>' : ''));
       }
