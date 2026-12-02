@@ -133,6 +133,12 @@ def plus_code(text, ref):
     return lat, lng
 
 
+def kw(name):
+    """Capacity in KW from a label like '9.72 KW' (0 if there is none)."""
+    m = re.search(r"(\d+(?:\.\d+)?)\s*kw", name, re.I)
+    return float(m.group(1)) if m else 0
+
+
 def name_from(url):
     m = re.search(r"/maps/place/([^/@?]+)", url)
     if m:
@@ -188,7 +194,9 @@ def main():
                        "lng": round(lng, 6), "url": link})
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:
-        json.dump(places, f, ensure_ascii=False, indent=1)
+        # the Google Maps (navigation) link is published only for sites of 10 KW or more
+        json.dump([p if kw(p["name"]) >= 10 else {k: v for k, v in p.items() if k != "url"} for p in places],
+                  f, ensure_ascii=False, indent=1)
     with open(CACHE, "w", encoding="utf-8") as f:
         json.dump(cache, f, indent=1, sort_keys=True)
     print(f"{len(places)} places written to site/places.json")

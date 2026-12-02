@@ -64,7 +64,8 @@
         pts.push(ll);
         L.marker(ll, { icon: pin, title: p.name, alt: p.name }).addTo(map)
           .bindTooltip(esc(p.name), { permanent: true, direction: 'top', offset: [0, -38], className: 'pin-label' })
-          .bindPopup('<b>' + esc(p.name) + '</b><br><a href="' + esc(p.url) + '" target="_blank" rel="noopener">Open in Google Maps ↗</a>');
+          .bindPopup('<b>' + esc(p.name) + '</b>' + (p.url
+            ? '<br><a href="' + esc(p.url) + '" target="_blank" rel="noopener">Open in Google Maps ↗</a>' : ''));
       }
       bounds = L.latLngBounds(pts);
       fit();
