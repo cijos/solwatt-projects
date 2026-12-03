@@ -183,7 +183,7 @@ def main():
             continue
         c = coords(full)
         if not c:
-            c = plus_code(urllib.parse.unquote_plus(full), ref)
+            c = plus_code(urllib.parse.unquote(full), ref)   # keep "+": it is part of the code (Q92F+PJ2)
         if not c:
             problems.append(f"line {n}: no location found in the link - open it in Google Maps and copy the full address bar link")
             continue
