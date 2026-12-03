@@ -106,3 +106,11 @@
 3 KW | 10°21'52.7"N 76°19'22.9"E
 4 KW | 10°18'43.2"N 76°16'41.2"E
 5 KW | 10°22'40.9"N 76°18'34.1"E
+3 KW | https://maps.app.goo.gl/s5nggpCcAC7kbTng8?g_st=awb
+3 KW | https://maps.app.goo.gl/cBcqU9rpqpNpHdRFA
+3 KW | https://maps.app.goo.gl/jCKPRpNTBxeMD8ef9?g_st=aw
+3 KW | 10°21'45.1"N 76°19'12.7"E
+4 KW | 10°20'47.0"N 76°21'32.6"E
+3 KW | 10°21'57.9"N 76°18'51.9"E
+3 KW | 10°20'21.6"N 76°16'42.8"E
+3 KW | 10°20'48.5"N 76°21'32.3"E
