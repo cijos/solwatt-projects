@@ -104,9 +104,9 @@
       for (const p of places) {
         const ll = [p.lat, p.lng], k = kw(p.name), t = tierOf(k);
         pts.push(ll);
-        // 10 KW and above always stand alone (on top); smaller sites merge into the bubbles
-        L.marker(ll, { icon: pins.get(t), title: p.name, alt: p.name, kw: k, zIndexOffset: k >= 10 ? 1000 : 0 })
-          .addTo(k >= 10 ? map : group)
+        // 30 KW and above always stand alone (on top); smaller sites merge into the bubbles
+        L.marker(ll, { icon: pins.get(t), title: p.name, alt: p.name, kw: k, zIndexOffset: k >= 30 ? 1000 : 0 })
+          .addTo(k >= 30 ? map : group)
           .bindTooltip(esc(p.name), { permanent: true, direction: 'top', className: 'pin-label ' + t.cls })
           .bindPopup('<b>' + esc(p.name) + '</b>' + (p.url
             ? '<br><a href="' + esc(p.url) + '" target="_blank" rel="noopener">Open in Google Maps ↗</a>' : ''));
