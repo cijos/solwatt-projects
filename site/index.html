@@ -22,7 +22,7 @@
   .pin-label { background: var(--c); color: #fff; border: none; border-radius: 6px; font-weight: 700; font-size: 0.8rem; padding: 2px 7px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
   .pin-label::before { border-top-color: var(--c) !important; }
   .t0 { --c: #b91c1c; } .t1 { --c: #ea580c; } .t2 { --c: #2563eb; }
-  .cluster div { width: 46px; height: 46px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  .cluster div { width: 56px; height: 56px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center;
     background: #111827; color: #fff; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.4); box-sizing: border-box; line-height: 1.05; }
   .cluster b { font-size: 0.95rem; } .cluster small { font-size: 0.6rem; opacity: .85; white-space: nowrap; }
   .legend { background: var(--bar); color: var(--text); padding: 8px 10px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.3); font-size: 0.8rem; line-height: 1.6; }
@@ -75,7 +75,7 @@
     showCoverageOnHover: false,
     iconCreateFunction: (c) => {
       const total = c.getAllChildMarkers().reduce((s, m) => s + m.options.kw, 0);
-      return L.divIcon({ className: 'cluster', iconSize: [46, 46],
+      return L.divIcon({ className: 'cluster', iconSize: [56, 56],
         html: '<div><b>' + c.getChildCount() + '</b><small>' + fmt(total) + ' KW</small></div>' });
     },
   }).addTo(map);
