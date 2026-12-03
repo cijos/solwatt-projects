@@ -44,10 +44,26 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
 <script>
   const map = L.map('map', { zoomControl: true }).setView([10.5, 76.3], 7); // Kerala until the pins load
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-  }).addTo(map);
+  // background maps (all free, no API key); the switcher is at the top right
+  const OSM = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+  const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+  const bases = {
+    'Street map': L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: OSM }),
+    'Satellite': L.layerGroup([
+      L.tileLayer(ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18,
+        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community' }),
+      L.tileLayer(ESRI + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18 }),
+    ]),
+    'Terrain': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17,
+      attribution: OSM + ', SRTM | Style: &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)' }),
+    'Light': L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { maxZoom: 20, subdomains: 'abcd',
+      attribution: OSM + ' &copy; <a href="https://carto.com/attributions">CARTO</a>' }),
+  };
+  let saved = null;
+  try { saved = localStorage.getItem('baseLayer'); } catch (e) { /* private mode */ }
+  (bases[saved] || bases['Street map']).addTo(map);
+  L.control.layers(bases, null, { position: 'topright' }).addTo(map);
+  map.on('baselayerchange', (e) => { try { localStorage.setItem('baseLayer', e.name); } catch (err) { /* ignore */ } });
 
   // capacity groups: colour and pin size (biggest sites get the biggest pins)
   const TIERS = [
