@@ -27,6 +27,11 @@
   .cluster b { font-size: 0.95rem; } .cluster small { font-size: 0.6rem; opacity: .85; white-space: nowrap; }
   .legend { background: var(--bar); color: var(--text); padding: 8px 10px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.3); font-size: 0.8rem; line-height: 1.6; }
   .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+  .legend .head { font-weight: 700; margin-bottom: 2px; }
+  .legend label { display: flex; align-items: center; gap: 2px; cursor: pointer; white-space: nowrap; }
+  .legend input { margin: 0 6px 0 0; accent-color: var(--c); }
+  .legend .stat { margin-left: auto; padding-left: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .legend label.off { opacity: .45; }
   .leaflet-popup-content { font-size: 0.95rem; line-height: 1.4; }
   .leaflet-popup-content a { display: inline-block; margin-top: 4px; }
   #msg { position: absolute; top: 70px; left: 50%; transform: translateX(-50%); background: #fff; color: #111; padding: 8px 14px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.2); z-index: 1000; font-size: 0.9rem; display: none; }
@@ -99,38 +104,65 @@
     },
   }).addTo(map);
 
+  // legend = filter + stats: tick a capacity group to show/hide it; counts and KW per group
+  for (const t of TIERS) { t.markers = []; t.on = true; t.kw = 0; }
+  const legendBox = L.DomUtil.create('div', 'legend');
+  L.DomEvent.disableClickPropagation(legendBox);
+  L.DomEvent.disableScrollPropagation(legendBox);
   const legend = L.control({ position: 'bottomleft' });
-  legend.onAdd = () => {
-    const d = L.DomUtil.create('div', 'legend');
-    d.innerHTML = TIERS.map((t) => '<div class="' + t.cls + '"><i></i>' + t.label + '</div>').join('');
-    return d;
-  };
+  legend.onAdd = () => legendBox;
   legend.addTo(map);
 
+  function renderLegend() {
+    legendBox.innerHTML = '<div class="head">Show capacity</div>' + TIERS.map((t, i) =>
+      '<label class="' + t.cls + (t.on ? '' : ' off') + '"><input type="checkbox" data-i="' + i + '"' + (t.on ? ' checked' : '') + '>' +
+      '<i></i>' + t.label + '<span class="stat">' + t.markers.length + ' · ' + fmt(t.kw) + ' KW</span></label>').join('');
+    legendBox.querySelectorAll('input').forEach((el) => { el.onchange = () => show(TIERS[+el.dataset.i], el.checked); });
+  }
+
+  function updateCount() {
+    const vis = TIERS.filter((t) => t.on);
+    const n = vis.reduce((s, t) => s + t.markers.length, 0), all = TIERS.reduce((s, t) => s + t.markers.length, 0);
+    const total = vis.reduce((s, t) => s + t.kw, 0);
+    document.getElementById('count').textContent =
+      (n === all ? '' : n + ' of ') + all + (all === 1 ? ' site' : ' sites') + ' · ' + fmt(total) + ' KW';
+  }
+
+  function show(t, on) {
+    t.on = on;
+    if (t.min >= 30) t.markers.forEach((m) => (on ? m.addTo(map) : map.removeLayer(m)));   // stand-alone pins
+    else if (on) group.addLayers(t.markers);
+    else group.removeLayers(t.markers);
+    renderLegend();
+    updateCount();
+  }
+
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let bounds = null;
-  function fit() { if (bounds) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 15 }); }
+  function fit() {   // fit the groups that are shown
+    const pts = TIERS.filter((t) => t.on).flatMap((t) => t.markers.map((m) => m.getLatLng()));
+    if (pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [40, 40], maxZoom: 15 });
+  }
   document.getElementById('fit').onclick = fit;
 
   fetch('places.json', { cache: 'no-cache' })
     .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then((places) => {
-      const total = places.reduce((s, p) => s + kw(p.name), 0);
-      document.getElementById('count').textContent =
-        places.length + (places.length === 1 ? ' site' : ' sites') + ' · ' + fmt(total) + ' KW';
-      if (!places.length) return;
-      const pts = [];
       for (const p of places) {
-        const ll = [p.lat, p.lng], k = kw(p.name), t = tierOf(k);
-        pts.push(ll);
+        const k = kw(p.name), t = tierOf(k);
         // 30 KW and above always stand alone (on top); smaller sites merge into the bubbles
-        L.marker(ll, { icon: pins.get(t), title: p.name, alt: p.name, kw: k, zIndexOffset: k >= 30 ? 1000 : 0 })
-          .addTo(k >= 30 ? map : group)
+        const m = L.marker([p.lat, p.lng], { icon: pins.get(t), title: p.name, alt: p.name, kw: k, zIndexOffset: k >= 30 ? 1000 : 0 })
           .bindTooltip(esc(p.name), { permanent: true, direction: 'top', className: 'pin-label ' + t.cls })
           .bindPopup('<b>' + esc(p.name) + '</b>' + (p.url
             ? '<br><a href="' + esc(p.url) + '" target="_blank" rel="noopener">Open in Google Maps ↗</a>' : ''));
+        t.markers.push(m);
+        t.kw += k;
       }
-      bounds = L.latLngBounds(pts);
+      for (const t of TIERS) {
+        if (t.min >= 30) t.markers.forEach((m) => m.addTo(map));
+        else group.addLayers(t.markers);
+      }
+      renderLegend();
+      updateCount();
       fit();
     })
     .catch(() => {
