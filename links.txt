@@ -293,7 +293,7 @@
 3 KW | https://maps.app.goo.gl/YXj6nqsnBBx8DXBS9
 3 KW | https://maps.app.goo.gl/GisXMeuVeegYfWJTA
 3 KW | https://maps.app.goo.gl/JR3t317TESSAWQYt8
-3 KW | https://maps.app.goo.gl/1JR65zUF69r5eoeY6?g_st=awb
+3 KW | 10.2141070, 76.2805200
 3 KW | https://maps.app.goo.gl/mWncizSdw1CBmZ6r8
 3 KW | https://maps.app.goo.gl/z5nJjBg9P2bik16R7?g_st=aw
 3 KW | https://maps.app.goo.gl/6VQ2NUHw6xdk75756?g_st=aw
