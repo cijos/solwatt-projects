@@ -328,3 +328,4 @@
 15 KW | https://maps.app.goo.gl/4C3Yr52hMTA3ynn88
 5 KW | 10.5793948, 76.2245614
 3 KW | https://maps.app.goo.gl/AMJA8qSGyWW27FCE8
+8 KW | 10.53975, 76.26519
