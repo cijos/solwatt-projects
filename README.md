@@ -9,7 +9,7 @@ The list of sites is one text file. Each line has the plant's capacity and a loc
 | Layer | Choice |
 |---|---|
 | Map | Leaflet 1.9 with Leaflet.markercluster 1.5 |
-| Map tiles | OpenStreetMap (streets), Esri World Imagery (satellite), OpenTopoMap (terrain), Esri Light Gray: all usable without an API key |
+| Map tiles | OpenStreetMap (streets) and Esri World Imagery (satellite): both usable without an API key |
 | Page | One static HTML file with vanilla JavaScript and CSS |
 | Data pipeline | Python 3.12 standard library only (`urllib`, `re`, `json`), no packages |
 | Build and hosting | GitHub Actions → GitHub Pages |
@@ -29,7 +29,7 @@ flowchart TB
   P -- "site/places.json<br/>(committed back)" --> R
   A -- "deploy site/" --> GP["GitHub Pages"]
   V(["Visitor"]) --> GP
-  GP -- "tiles" --> T(["OSM / Esri / OpenTopoMap"])
+  GP -- "tiles" --> T(["OSM / Esri"])
 ```
 
 ### Turning a line of text into a map point
@@ -52,7 +52,7 @@ flowchart TB
 - **Clustering:**
   - Nearby pins are grouped into clusters that show the **number of sites and their total kW**.
   - 30 kW+ plants are never clustered, so the big projects are always visible.
-- **Layer switcher:** street, satellite (with place labels), terrain and a light base map.
+- **Layer switcher:** street map or satellite (with place labels).
 - **The legend is also a filter:** tap a capacity group to hide or show it. The site count and total kW update, and the map fits to what is shown.
 
 ## Files
