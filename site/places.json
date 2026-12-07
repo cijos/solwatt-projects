@@ -2831,5 +2831,11 @@
   "name": "7 KW",
   "lat": 10.518639,
   "lng": 76.24092
+ },
+ {
+  "name": "30 KW",
+  "lat": 10.589313,
+  "lng": 76.517687,
+  "url": "https://maps.app.goo.gl/a89sRRJCQT97uLpE8"
  }
 ]
